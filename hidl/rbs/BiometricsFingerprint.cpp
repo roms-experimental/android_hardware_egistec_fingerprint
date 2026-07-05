@@ -39,9 +39,6 @@ namespace fingerprint {
 namespace V2_3 {
 namespace implementation {
 
-// Supported fingerprint HAL version
-static const uint16_t kVersion = HARDWARE_MODULE_API_VERSION(2, 1);
-
 using ::android::base::StartsWith;
 using ::android::base::GetBoolProperty;
 
@@ -180,7 +177,6 @@ Return<RequestStatus> BiometricsFingerprint::enroll(const hidl_array<uint8_t, 69
                                                     uint32_t gid, uint32_t timeoutSec __unused) {
     int rc = 0;
     const hw_auth_token_t* authToken = reinterpret_cast<const hw_auth_token_t*>(hat.data());
-    uint64_t devId = reinterpret_cast<uint64_t>(mDevice);
 
     if (authToken == NULL || authToken->timestamp == 0) {
         ALOGE("HAT is null");
@@ -290,7 +286,7 @@ Return<RequestStatus> BiometricsFingerprint::enumerate() {
     int rc = 0;
     uint32_t num_fids = 0;
     uint32_t fids[5] = {};
-    uint64_t devId = reinterpret_cast<uint64_t>(mDevice);
+
     if (mGid == 9999) {
         ALOGE("User ID empty");
         return RequestStatus::SYS_EINVAL;
@@ -318,7 +314,6 @@ Return<RequestStatus> BiometricsFingerprint::remove(uint32_t gid, uint32_t fid) 
     int rc = 0;
     uint32_t num_fids = 0;
     uint32_t fids[5] = {};
-    uint64_t devId = reinterpret_cast<uint64_t>(mDevice);
 
     // Get a list of fingerprints
     rc = mDevice->rbs_get_fingerprint_ids(gid, fids, &num_fids);
@@ -393,7 +388,6 @@ Return<RequestStatus> BiometricsFingerprint::setActiveGroup(uint32_t gid,
 
 Return<RequestStatus> BiometricsFingerprint::authenticate(uint64_t operationId, uint32_t gid) {
     int rc = 0;
-    uint64_t devId = reinterpret_cast<uint64_t>(mDevice);
     mOperationId = operationId;
     mGid = gid;
 
@@ -417,7 +411,9 @@ IBiometricsFingerprint* BiometricsFingerprint::getInstance() {
 rbs_fingerprint_device_t* BiometricsFingerprint::openHal() {
     int err;
     void* rbs_handle;
+    #ifdef _HAS_QSEE
     uint8_t masterkey[0x100];
+    #endif
 
     ALOGD("Opening fingerprint hal library...");
     rbs_handle = dlopen("libRbsFlow.so", RTLD_NOW);
